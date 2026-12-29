@@ -1,0 +1,36 @@
+name: Revisar cambios
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m unittest
+
+  revisar-cambios:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: git -c core.quotepath=off diff "$BASE...HEAD" > cambios.diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+      - run: python -m revisor --diff cambios.diff
+      - if: always()
+        run: if [ -f informe.md ]; then cat informe.md >> "$GITHUB_STEP_SUMMARY"; fi

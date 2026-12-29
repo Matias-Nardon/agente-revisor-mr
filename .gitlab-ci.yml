@@ -1,0 +1,30 @@
+# MODELO se puede cambiar a "claude" en Settings > CI/CD > Variables,
+# junto con ANTHROPIC_API_KEY (enmascarada).
+variables:
+  MODELO: simulado
+  GIT_DEPTH: 0
+
+default:
+  image: python:3.14
+
+pruebas:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python -m unittest
+
+revisar-cambios:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - if [ "$MODELO" = "claude" ]; then pip install "anthropic>=2.25,<3"; fi
+    - git -c core.quotepath=off diff "$CI_MERGE_REQUEST_DIFF_BASE_SHA" "$CI_COMMIT_SHA" > cambios.diff
+    - python -m revisor --diff cambios.diff --modelo "$MODELO"
+  artifacts:
+    when: always
+    paths:
+      - informe.md
+      - auditoria.jsonl

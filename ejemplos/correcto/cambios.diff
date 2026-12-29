@@ -1,0 +1,21 @@
+diff --git a/modelos/esquema.yml b/modelos/esquema.yml
+index 935bd9a..8ca4a9c 100644
+--- a/modelos/esquema.yml
++++ b/modelos/esquema.yml
+@@ -1,3 +1,5 @@
+ models:
+   - name: ventas_diarias
+     description: Una fila por venta de la tienda ficticia.
++  - name: ventas_por_cliente
++    description: Importe total por cliente.
+diff --git a/modelos/ventas_por_cliente.sql b/modelos/ventas_por_cliente.sql
+new file mode 100644
+index 0000000..8fcb9c3
+--- /dev/null
++++ b/modelos/ventas_por_cliente.sql
+@@ -0,0 +1,5 @@
++select
++    cliente_id,
++    sum(importe) as importe_total
++from {{ ref('ventas_diarias') }}
++group by cliente_id

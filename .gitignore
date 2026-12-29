@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+.env
+cambios.diff
+!ejemplos/**/cambios.diff
+informe.md
+auditoria.jsonl

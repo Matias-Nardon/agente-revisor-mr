@@ -1,0 +1,9 @@
+diff --git a/modelos/pagos.sql b/modelos/pagos.sql
+new file mode 100644
+index 0000000..c61cbb7
+--- /dev/null
++++ b/modelos/pagos.sql
+@@ -0,0 +1,3 @@
++{{ config(materialized='incremental') }}
++
++select * from {{ source('tienda', 'pagos') }}

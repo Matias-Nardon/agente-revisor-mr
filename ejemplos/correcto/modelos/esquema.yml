@@ -1,0 +1,5 @@
+models:
+  - name: ventas_diarias
+    description: Una fila por venta de la tienda ficticia.
+  - name: ventas_por_cliente
+    description: Importe total por cliente.
