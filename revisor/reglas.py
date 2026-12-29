@@ -1,4 +1,6 @@
 """Controles exactos. Son los únicos que pueden bloquear un cambio."""
+import difflib
+import json
 import re
 from dataclasses import dataclass
 
@@ -80,11 +82,34 @@ def revisar_modelo(archivo, contenido, documentacion):
     return hallazgos
 
 
+def buscar_eventos_sin_origen(raiz):
+    """Un proceso que espera un evento que nadie publica no arranca nunca, y no da error."""
+    procesos = {
+        ruta: json.loads(ruta.read_text(encoding="utf-8"))
+        for ruta in sorted((raiz / "procesos").glob("*.json"))
+    }
+    publicados = {evento for proceso in procesos.values() for evento in proceso["publica"]}
+    hallazgos = []
+    for ruta, proceso in procesos.items():
+        for evento in proceso["espera"]:
+            if evento in publicados:
+                continue
+            lineas = ruta.read_text(encoding="utf-8").splitlines()
+            numero = next((n for n, texto in enumerate(lineas, 1) if f'"{evento}"' in texto), 1)
+            mensaje = f"Espera el evento '{evento}', que ningún proceso publica: no arrancará nunca."
+            if parecido := difflib.get_close_matches(evento, sorted(publicados), n=1):
+                mensaje += f" ¿Quisiste decir '{parecido[0]}'?"
+            hallazgos.append(Hallazgo("evento-sin-origen", BLOQUEA,
+                                      ruta.relative_to(raiz).as_posix(), numero, mensaje))
+    return hallazgos
+
+
 def aplicar_reglas(cambios, raiz):
     documentacion = "\n".join(
         ruta.read_text(encoding="utf-8") for ruta in sorted((raiz / "modelos").rglob("*.yml"))
     )
-    hallazgos = []
+    # Se revisan todos los procesos: borrar el que publica un evento rompe a los que lo esperan.
+    hallazgos = buscar_eventos_sin_origen(raiz)
     for archivo, lineas in cambios.items():
         hallazgos += buscar_secretos(archivo, lineas)
         hallazgos += buscar_borrados(archivo, lineas)
