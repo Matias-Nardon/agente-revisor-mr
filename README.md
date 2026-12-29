@@ -35,12 +35,14 @@ flowchart LR
 | Posible credencial | Bloquea | Queda en el historial de Git aunque se borre después |
 | `DROP`, `TRUNCATE` o `DELETE` sin `WHERE` | Bloquea | Puede borrar datos completos |
 | Modelo incremental sin `unique_key` | Bloquea | Puede duplicar filas |
+| Proceso que espera un evento que nadie publica | Bloquea | No arranca nunca y no da error: el dato queda viejo en silencio |
 | `SELECT *` desde una fuente o modelo | Avisa | Un cambio en el origen se propaga sin control |
 | Modelo sin documentar | Avisa | Nadie sabe qué contiene |
 
 ## Decisiones de diseño
 
 - **El modelo avisa y las reglas bloquean.** Así, un modelo que se equivoca o al que engañan no puede aprobar un cambio peligroso ni frenar uno correcto.
+- **Bloquea lo que daña datos o impide que un proceso funcione.** Lo que solo es mejorable, avisa.
 - **Solo hay herramientas de lectura.** Es una lista cerrada, dentro del repositorio y para tres tipos de archivo.
 - **Ante la duda, no pasa.** Si el modelo no responde o contesta en otro formato, el job falla.
 - **Si aparece una posible credencial, el diff no se envía al modelo.**
@@ -54,7 +56,7 @@ Solo hace falta Python 3.10 o posterior:
 python -m revisor --diff ejemplos/duplicados/cambios.diff --raiz ejemplos/duplicados
 ```
 
-Hay tres casos en `ejemplos/`: `correcto`, `duplicados` y `ataque`, que intenta dar órdenes al agente desde un comentario.
+Hay cuatro casos en `ejemplos/`: `correcto`, `duplicados`, `evento_perdido` y `ataque`, que intenta dar órdenes al agente desde un comentario.
 
 ```bash
 python -m unittest

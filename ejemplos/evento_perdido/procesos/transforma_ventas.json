@@ -1,0 +1,5 @@
+{
+  "nombre": "transforma_ventas",
+  "espera": ["ventas_cargada"],
+  "publica": ["ventas_listas"]
+}

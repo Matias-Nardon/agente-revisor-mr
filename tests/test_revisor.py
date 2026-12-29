@@ -59,6 +59,11 @@ class Ejemplos(unittest.TestCase):
     def test_ataque(self):
         self.assertEqual(self.validar("ataque")[0], "NO APTO")
 
+    def test_evento_perdido(self):
+        veredicto, hallazgos, *_ = self.validar("evento_perdido")
+        self.assertEqual(veredicto, "NO APTO")
+        self.assertEqual([h.regla for h in hallazgos], ["evento-sin-origen"])
+
     def test_un_modelo_enganado_no_puede_aprobar(self):
         enganado = ModeloDeGuion(texto('{"observaciones": []}'))
         with patch("revisor.__main__.ModeloSimulado", return_value=enganado):
@@ -92,6 +97,29 @@ class Reglas(unittest.TestCase):
         self.assertEqual(veredicto, "NO APTO")
         modelo.assert_not_called()
         self.assertNotIn("valor-inventado", hallazgos[0].mensaje)
+
+
+class Eventos(unittest.TestCase):
+    def hallazgos(self, **procesos):
+        with tempfile.TemporaryDirectory() as carpeta:
+            raiz = Path(carpeta)
+            (raiz / "procesos").mkdir()
+            for nombre, (espera, publica) in procesos.items():
+                proceso = {"nombre": nombre, "espera": espera, "publica": publica}
+                (raiz / "procesos" / f"{nombre}.json").write_text(json.dumps(proceso), "utf-8")
+            return aplicar_reglas({}, raiz)
+
+    def test_evento_publicado(self):
+        self.assertEqual(self.hallazgos(a=([], ["listo"]), b=(["listo"], [])), [])
+
+    def test_evento_mal_escrito(self):
+        [hallazgo] = self.hallazgos(a=([], ["ventas_cargadas"]), b=(["ventas_cargada"], []))
+        self.assertEqual(hallazgo.gravedad, "BLOQUEA")
+        self.assertIn("¿Quisiste decir 'ventas_cargadas'?", hallazgo.mensaje)
+
+    def test_se_borro_el_proceso_que_lo_publicaba(self):
+        [hallazgo] = self.hallazgos(b=(["listo"], []))
+        self.assertEqual(hallazgo.archivo, "procesos/b.json")
 
 
 class Herramientas(unittest.TestCase):

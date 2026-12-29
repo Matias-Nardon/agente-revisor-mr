@@ -1,0 +1,5 @@
+{
+  "nombre": "carga_ventas",
+  "espera": [],
+  "publica": ["ventas_cargadas"]
+}

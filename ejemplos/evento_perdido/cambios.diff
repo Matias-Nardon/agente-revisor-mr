@@ -1,0 +1,11 @@
+diff --git a/procesos/transforma_ventas.json b/procesos/transforma_ventas.json
+index 775959b..abe13cb 100644
+--- a/procesos/transforma_ventas.json
++++ b/procesos/transforma_ventas.json
+@@ -1,5 +1,5 @@
+ {
+   "nombre": "transforma_ventas",
+-  "espera": ["ventas_cargadas"],
++  "espera": ["ventas_cargada"],
+   "publica": ["ventas_listas"]
+ }
