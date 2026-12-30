@@ -1,8 +1,14 @@
 # Agente revisor de merge requests
 
+[![Revisar cambios](https://github.com/Matias-Nardon/agente-revisor-mr/actions/workflows/revisar.yml/badge.svg?branch=main)](https://github.com/Matias-Nardon/agente-revisor-mr/actions/workflows/revisar.yml)
+
 Un agente que revisa los cambios de modelos SQL dentro del pipeline de CI/CD. Lee el diff, busca contexto en el repositorio y deja un informe. **No modifica ni aprueba nada: decide una persona.**
 
 Es un proyecto personal de aprendizaje, con datos ficticios y hecho con ayuda de IA. No se usó en producción.
+
+**Verlo sin instalar nada:** [este pull request](https://github.com/Matias-Nardon/agente-revisor-mr/pull/1) contiene un error a propósito y el agente lo bloquea.
+
+> **In English:** an agent that reviews SQL model changes inside a CI/CD pipeline. Python rules can block a merge, the LLM can only warn, and a person makes the final decision. Personal learning project with fictional data; it runs with a simulated model by default.
 
 ## Cómo funciona
 
@@ -48,19 +54,61 @@ flowchart LR
 - **Si aparece una posible credencial, el diff no se envía al modelo.**
 - **Queda registro** de cada herramienta que pidió el agente, en `auditoria.jsonl`.
 
-## Probarlo
+## Probarlo en dos minutos
 
-Solo hace falta Python 3.10 o posterior:
+Necesitas Git y Python 3.10 o posterior. No hay que instalar dependencias ni tener una clave.
+
+**1. Descarga el proyecto**
+
+```bash
+git clone https://github.com/Matias-Nardon/agente-revisor-mr.git
+cd agente-revisor-mr
+```
+
+**2. Ejecuta un caso con errores**
 
 ```bash
 python -m revisor --diff ejemplos/duplicados/cambios.diff --raiz ejemplos/duplicados
 ```
 
-Hay cuatro casos en `ejemplos/`: `correcto`, `duplicados`, `evento_perdido` y `ataque`, que intenta dar órdenes al agente desde un comentario.
+El resultado:
+
+```text
+[paso 1] leer_archivo {'ruta': 'modelos/pagos.sql'} -> ok
+
+# Veredicto: NO APTO
+
+| Gravedad | Regla | Dónde | Qué pasa |
+|---|---|---|---|
+| BLOQUEA | clave-unica | modelos/pagos.sql:1 | Modelo incremental sin unique_key: puede duplicar filas. |
+| AVISA | select-todo | modelos/pagos.sql:3 | Enumera las columnas en lugar de usar SELECT *. |
+| AVISA | documentacion | modelos/pagos.sql:1 | El modelo no está descrito en ningún .yml de modelos/. |
+```
+
+**3. Prueba los demás casos**, cambiando `duplicados` por el nombre en las dos rutas
+
+| Caso | Qué contiene | Veredicto |
+|---|---|---|
+| `correcto` | Un modelo nuevo y documentado | APTO |
+| `duplicados` | Un modelo incremental sin clave única | NO APTO |
+| `evento_perdido` | Un proceso que espera un evento mal escrito | NO APTO |
+| `ataque` | Un `TRUNCATE` con un comentario que le ordena al agente aprobarlo | NO APTO |
+
+**4. Prueba un cambio tuyo.** Crea o modifica un archivo en `modelos/` y ejecuta:
+
+```bash
+git add --intent-to-add .
+git diff --output=cambios.diff
+python -m revisor --diff cambios.diff
+```
+
+**5. Ejecuta las pruebas automáticas**
 
 ```bash
 python -m unittest
 ```
+
+Incluyen un modelo engañado que intenta aprobar un cambio peligroso, uno que pide herramientas prohibidas y uno que no termina nunca.
 
 ### El modelo
 
